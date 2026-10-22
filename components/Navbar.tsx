@@ -70,6 +70,8 @@ export default function Navbar() {
     let isActive = true;
 
     async function loadProfileName() {
+      if (!user) return;
+      
       const { data, error } = await supabase
         .from("profiles")
         .select("full_name")

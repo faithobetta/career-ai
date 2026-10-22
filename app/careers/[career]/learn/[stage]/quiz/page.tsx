@@ -64,7 +64,7 @@ export default function QuizPage() {
     !lesson ||
     !Number.isInteger(stageNumber) ||
     stageNumber < 1 ||
-    stageNumber > careerData.learning.length
+    stageNumber > (careerData?.learning.length ?? 0)
   ) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
@@ -88,8 +88,12 @@ export default function QuizPage() {
     );
   }
 
-  const isCorrect = selectedAnswer === lesson.quiz.answer;
-  const hasNextStage = stageNumber < careerData.learning.length;
+  const validLesson = lesson;
+  const validCareerData = careerData;
+
+  const isCorrect = selectedAnswer === validLesson.quiz.answer;
+  const hasNextStage =
+    stageNumber < validCareerData.learning.length;
 
   async function handleSubmit() {
     if (!selectedAnswer || isSaving || submitted) {
@@ -108,13 +112,13 @@ export default function QuizPage() {
           1,
           [
             {
-              question: lesson.quiz.question,
+              question: validLesson.quiz.question,
               selectedAnswer,
-              correctAnswer: lesson.quiz.answer,
+              correctAnswer: validLesson.quiz.answer,
               isCorrect,
             },
           ],
-          isCorrect ? [] : [lesson.title]
+          isCorrect ? [] : [validLesson.title]
         );
 
         setResultSaved(true);
@@ -129,7 +133,7 @@ export default function QuizPage() {
       setSaveError(
         error instanceof Error
           ? error.message
-          : "We could not save your quiz result. Please try again."
+          : "Something went wrong while saving your quiz result."
       );
     } finally {
       setIsSaving(false);
@@ -137,79 +141,104 @@ export default function QuizPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-12">
-      <div className="mx-auto max-w-2xl">
+    <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-3xl">
         <Link
-          href={`/careers/${career}/learn/${stageNumber}`}
-          className="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+          href={`/careers/${career}/learn`}
+          className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
         >
-          ← Back to Lesson
+          ← Back to Learning
         </Link>
 
-        <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-600">
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <p className="text-sm font-semibold text-indigo-600">
             Stage {stageNumber} Quiz
           </p>
 
-          <h1 className="mt-3 text-3xl font-bold text-slate-950">
-            {lesson.title}
+          <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">
+            {validLesson.title}
           </h1>
 
-          <h2 className="mt-8 text-xl font-semibold leading-8 text-slate-900">
-            {lesson.quiz.question}
-          </h2>
+          <div className="mt-8">
+            <p className="text-lg font-semibold text-slate-900">
+              {validLesson.quiz.question}
+            </p>
 
-          <div className="mt-6 space-y-3">
-            {lesson.quiz.options.map((option) => {
-              const isSelected = selectedAnswer === option;
-              const showCorrect =
-                submitted && option === lesson.quiz.answer;
-              const showIncorrect =
-                submitted && isSelected && !isCorrect;
+            <div className="mt-5 space-y-3">
+              {validLesson.quiz.options.map((option) => {
+                const isSelected = selectedAnswer === option;
 
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  disabled={submitted || isSaving}
-                  onClick={() => setSelectedAnswer(option)}
-                  className={`w-full rounded-xl border p-4 text-left transition ${
-                    showCorrect
-                      ? "border-green-500 bg-green-50 text-green-800"
-                      : showIncorrect
-                        ? "border-red-500 bg-red-50 text-red-800"
-                        : isSelected
-                          ? "border-indigo-500 bg-indigo-50 text-indigo-800"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300"
-                  }`}
-                >
-                  {option}
-                </button>
-              );
-            })}
+                let optionStyle =
+                  "border-slate-200 hover:border-indigo-300 hover:bg-indigo-50";
+
+                if (isSelected) {
+                  optionStyle =
+                    "border-indigo-600 bg-indigo-50 ring-1 ring-indigo-600";
+                }
+
+                if (submitted && option === validLesson.quiz.answer) {
+                  optionStyle =
+                    "border-green-600 bg-green-50 text-green-900";
+                } else if (submitted && isSelected && !isCorrect) {
+                  optionStyle =
+                    "border-red-500 bg-red-50 text-red-900";
+                }
+
+                return (
+                  <label
+                    key={option}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${optionStyle} ${
+                      submitted ? "cursor-default" : ""
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="quiz-answer"
+                      value={option}
+                      checked={isSelected}
+                      disabled={submitted || isSaving}
+                      onChange={() => setSelectedAnswer(option)}
+                      className="mt-1 accent-indigo-600"
+                    />
+
+                    <span>{option}</span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
+
+          {saveError && (
+            <p
+              role="alert"
+              className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            >
+              {saveError}
+            </p>
+          )}
 
           {submitted && (
             <div
               className={`mt-6 rounded-xl p-4 ${
                 isCorrect
                   ? "bg-green-50 text-green-800"
-                  : "bg-red-50 text-red-800"
+                  : "bg-amber-50 text-amber-900"
               }`}
+              role="status"
             >
-              {isCorrect
-                ? "Correct! Your stage has been completed."
-                : "Not quite. Review the correct answer and try again."}
+              <h2 className="font-bold">
+                {isCorrect ? "Correct! Well done." : "Not quite yet."}
+              </h2>
+
+              <p className="mt-1 text-sm">
+                {isCorrect
+                  ? "Your quiz result has been saved, and this stage is complete."
+                  : `The correct answer is: ${validLesson.quiz.answer}`}
+              </p>
             </div>
           )}
 
-          {saveError && (
-            <p className="mt-4 text-sm text-red-600">
-              {saveError}
-            </p>
-          )}
-
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             {!submitted ? (
               <button
                 type="button"
@@ -219,19 +248,16 @@ export default function QuizPage() {
               >
                 {isSaving ? "Saving..." : "Submit Answer"}
               </button>
-            ) : isCorrect && hasNextStage ? (
-              <Link
-                href={`/careers/${career}/learn/${stageNumber + 1}`}
-                className="rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
-              >
-                Continue to Next Stage
-              </Link>
             ) : isCorrect ? (
               <Link
-                href={`/careers/${career}/learn`}
-                className="rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
+                href={
+                  hasNextStage
+                    ? `/careers/${career}/learn/${stageNumber + 1}`
+                    : `/dashboard`
+                }
+                className="rounded-xl bg-indigo-600 px-6 py-3 text-center font-semibold text-white transition hover:bg-indigo-700"
               >
-                View Learning Roadmap
+                {hasNextStage ? "Continue to Next Stage" : "Return to Dashboard"}
               </Link>
             ) : (
               <button
@@ -239,10 +265,9 @@ export default function QuizPage() {
                 onClick={() => {
                   setSelectedAnswer("");
                   setSubmitted(false);
-                  setResultSaved(false);
                   setSaveError("");
                 }}
-                className="rounded-xl border border-slate-300 px-6 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition hover:bg-indigo-700"
               >
                 Try Again
               </button>
